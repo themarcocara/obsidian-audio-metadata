@@ -1,6 +1,6 @@
 import { Editor, MarkdownView, Menu, Modal, Notice, Plugin, TFile, TAbstractFile } from "obsidian";
 import { AudioTagsSettings, DEFAULT_SETTINGS, AudioTagsSettingTab } from "./settings";
-import { buildInsert, isSupportedFile } from "./format";
+import { buildInsert, cardIsAdjacent, isSupportedFile } from "./format";
 import { hasMetadata, parseAudio, saveArt, type ParsedAudio } from "./metadata";
 import { AudioView, AUDIO_VIEW_TYPE, VIEW_EXTENSIONS } from "./audioView";
 import {
@@ -331,9 +331,13 @@ export default class AudioTagsPlugin extends Plugin {
           extraTags: this.settings.extraTags,
           poster,
         });
-        if (this.alreadyFollows(lines, i, insert)) continue;
+        if (this.alreadyAdjacent(lines, i, insert)) continue;
 
-        editor.replaceRange("\n" + insert, { line: i, ch: lines[i].length });
+        if (this.settings.cardPosition === "before") {
+          editor.replaceRange(insert + "\n", { line: i, ch: 0 });
+        } else {
+          editor.replaceRange("\n" + insert, { line: i, ch: lines[i].length });
+        }
       }
     } finally {
       // Record the post-scan text so the change we just caused is not rescanned.
@@ -352,16 +356,9 @@ export default class AudioTagsPlugin extends Plugin {
     return target.length ? target : null;
   }
 
-  /** True if the lines right after `embedIdx` already equal the block we would insert. */
-  private alreadyFollows(lines: string[], embedIdx: number, insert: string): boolean {
-    const expected = insert.split("\n").map((l) => l.trimEnd());
-    let i = embedIdx + 1;
-    while (i < lines.length && lines[i].trim() === "") i++;
-    if (i + expected.length > lines.length) return false;
-    for (let k = 0; k < expected.length; k++) {
-      if (lines[i + k].trimEnd() !== expected[k]) return false;
-    }
-    return true;
+  /** True if the block we would insert already sits on the configured side. */
+  private alreadyAdjacent(lines: string[], embedIdx: number, insert: string): boolean {
+    return cardIsAdjacent(lines, embedIdx, insert, this.settings.cardPosition === "before");
   }
 }
 

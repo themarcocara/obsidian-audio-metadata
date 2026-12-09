@@ -56,6 +56,32 @@ export function isSupportedFile(path: string, formats: string[]): boolean {
   return formats.includes(path.slice(dot + 1).toLowerCase());
 }
 
+/**
+ * True if `card`, split into lines, already sits directly before or after the
+ * embed at `embedIdx`, ignoring blank lines in between.
+ */
+export function cardIsAdjacent(
+  lines: string[],
+  embedIdx: number,
+  card: string,
+  before: boolean,
+): boolean {
+  const expected = card.split("\n").map((l) => l.trimEnd());
+
+  if (before) {
+    let end = embedIdx - 1;
+    while (end >= 0 && lines[end].trim() === "") end--;
+    const start = end - expected.length + 1;
+    if (start < 0) return false;
+    return expected.every((line, k) => lines[start + k].trimEnd() === line);
+  }
+
+  let start = embedIdx + 1;
+  while (start < lines.length && lines[start].trim() === "") start++;
+  if (start + expected.length > lines.length) return false;
+  return expected.every((line, k) => lines[start + k].trimEnd() === line);
+}
+
 export interface RenderOptions {
   /** Emit a ```card-music block (true) or plain markdown (false). */
   cardFormat: boolean;

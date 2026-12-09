@@ -18,7 +18,8 @@ Three surfaces, each toggleable:
 
 ### Note insertion
 
-Two formats, chosen in settings:
+Two formats, chosen in settings. By default the card is inserted **before** the
+embed; the **Card position** setting puts it before or after.
 
 **Card Viewer format** (default) — a `card-music` block that the
 [Card Viewer](https://github.com/vsme/obsidian-card-viewer) plugin renders as a
@@ -58,6 +59,8 @@ metadata at all (no tags and no cover art), nothing is inserted.
 - **Formats** — comma-separated extensions that get detection, sidecars and
   note cards. Default: audio containers only (`mp3`, `flac`, `m4a`, ...), with
   video containers such as `mp4`, `mkv` and `webm` excluded.
+- **Card position** (before) — place the metadata card before or after the
+  media embed.
 - **Insert metadata into notes** (on) — master switch. Off = use the plugin only
   for the custom audio view / sidecar.
 - **Card Viewer format** (on) — card block vs plain markdown.

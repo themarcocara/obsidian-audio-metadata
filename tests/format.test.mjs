@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildInsert, buildMarkdown, extForMime, hasTagData, isSupportedFile, DEFAULT_FORMATS } from "../src/format.ts";
+import { buildInsert, buildMarkdown, cardIsAdjacent, extForMime, hasTagData, isSupportedFile, DEFAULT_FORMATS } from "../src/format.ts";
 
 const tags = {
   common: { title: "Song", artist: "Artist", album: "Album", date: "2020-01-02", genre: ["Rock", "Pop"] },
@@ -88,6 +88,20 @@ test("default formats include audio but no video containers", () => {
 test("custom formats replace the default set", () => {
   assert.ok(isSupportedFile("a/clip.mp4", ["mp4"]));
   assert.ok(!isSupportedFile("a/song.mp3", ["mp4"]));
+});
+
+test("cardIsAdjacent matches the card on the configured side, skipping blank lines", () => {
+  const card = "```card-music\ntitle: Song\n```";
+  const after = ["![[song.mp3]]", "", "```card-music", "title: Song", "```"];
+  assert.equal(cardIsAdjacent(after, 0, card, false), true);
+  assert.equal(cardIsAdjacent(after, 0, card, true), false);
+
+  const before = ["intro", "", "```card-music", "title: Song", "```", "", "![[song.mp3]]"];
+  assert.equal(cardIsAdjacent(before, 6, card, true), true);
+  assert.equal(cardIsAdjacent(before, 6, card, false), false);
+
+  assert.equal(cardIsAdjacent(["![[song.mp3]]"], 0, card, true), false);
+  assert.equal(cardIsAdjacent(["![[song.mp3]]"], 0, card, false), false);
 });
 
 test("extForMime", () => {

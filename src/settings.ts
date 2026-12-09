@@ -17,6 +17,8 @@ export interface AudioTagsSettings {
   sidecar: boolean;
   /** Extensions (without dot, lowercase) that get detection, sidecars and cards. */
   formats: string[];
+  /** Place the metadata card before or after the embed. */
+  cardPosition: "before" | "after";
 }
 
 export const DEFAULT_SETTINGS: AudioTagsSettings = {
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: AudioTagsSettings = {
   customView: true,
   sidecar: true,
   formats: DEFAULT_FORMATS,
+  cardPosition: "before",
 };
 
 /** Parse a comma/space-separated extension list from the settings field. */
@@ -91,6 +94,20 @@ export class AudioTagsSettingTab extends PluginSettingTab {
       () => s.extraTags,
       (v) => (s.extraTags = v),
     );
+
+    new Setting(containerEl)
+      .setName("Card position")
+      .setDesc("Place the metadata card before or after the media embed.")
+      .addDropdown((d) =>
+        d
+          .addOption("before", "Before embed")
+          .addOption("after", "After embed")
+          .setValue(s.cardPosition)
+          .onChange(async (v) => {
+            s.cardPosition = v === "after" ? "after" : "before";
+            await this.plugin.saveSettings();
+          }),
+      );
 
     new Setting(containerEl).setName("Album art").setHeading();
     this.toggle(
