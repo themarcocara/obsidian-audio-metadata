@@ -1,7 +1,7 @@
 import { Editor, MarkdownView, Menu, Modal, Notice, Plugin, TFile, TAbstractFile } from "obsidian";
 import { AudioTagsSettings, DEFAULT_SETTINGS, AudioTagsSettingTab } from "./settings";
-import { buildInsert } from "./format";
-import { isAudioFile, parseAudio, saveArt, type ParsedAudio } from "./metadata";
+import { buildInsert, isSupportedFile } from "./format";
+import { hasMetadata, parseAudio, saveArt, type ParsedAudio } from "./metadata";
 import { AudioView, AUDIO_VIEW_TYPE, VIEW_EXTENSIONS } from "./audioView";
 import {
   ensureSidecar,
@@ -31,6 +31,11 @@ export default class AudioTagsPlugin extends Plugin {
   private typeTimer: number | null = null;
   /** Text at the end of the last scan, to skip no-op rescans (incl. our own insert). */
   private lastScanned = new WeakMap<Editor, string>();
+
+  /** True if a file's extension is in the configured format list. */
+  private isSupported(file: TFile): boolean {
+    return isSupportedFile(file.path, this.settings.formats);
+  }
 
   async onload(): Promise<void> {
     const steps: string[] = [];
@@ -136,7 +141,7 @@ export default class AudioTagsPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => {
       this.registerEvent(
         this.app.vault.on("create", (file) => {
-          if (!(file instanceof TFile) || !isAudioFile(file.path)) return;
+          if (!(file instanceof TFile) || !this.isSupported(file)) return;
           if (this.settings.sidecar) void ensureSidecar(this.app, file);
           const view = this.app.workspace.getActiveViewOfType(MarkdownView);
           this.scheduleScan(view?.editor, view?.file?.path);
@@ -187,13 +192,13 @@ export default class AudioTagsPlugin extends Plugin {
     // Right-click a single node.
     this.registerEvent(
       this.app.workspace.on("file-menu", (menu: Menu, file: TAbstractFile) => {
-        if (file instanceof TFile && isAudioFile(file.path)) this.addSidecarMenuItems(menu, [file]);
+        if (file instanceof TFile && this.isSupported(file)) this.addSidecarMenuItems(menu, [file]);
       }),
     );
     // Right-click a multi-selection in the file explorer.
     this.registerEvent(
       this.app.workspace.on("files-menu", (menu: Menu, files: TAbstractFile[]) => {
-        const audios = files.filter((f): f is TFile => f instanceof TFile && isAudioFile(f.path));
+        const audios = files.filter((f): f is TFile => f instanceof TFile && this.isSupported(f));
         if (audios.length) this.addSidecarMenuItems(menu, audios);
       }),
     );
@@ -222,7 +227,7 @@ export default class AudioTagsPlugin extends Plugin {
   /** The audio file open in the active leaf. */
   private audioFileFromActiveView(): TFile | null {
     const file = this.app.workspace.getActiveFile();
-    return file && isAudioFile(file.path) ? file : null;
+    return file && this.isSupported(file) ? file : null;
   }
 
   // --- actions invoked from settings, commands and menus ---
@@ -239,9 +244,9 @@ export default class AudioTagsPlugin extends Plugin {
 
   async generateAllSidecars(): Promise<void> {
     const progress = new Notice("Audio tags: generating sidecars…", 0);
-    const { done, failed } = await generateAllSidecars(this.app);
+    const { done, failed } = await generateAllSidecars(this.app, this.settings.formats);
     progress.hide();
-    new Notice(`Audio tags: ${done} sidecar(s) ready${failed ? `, ${failed} failed` : ""}.`);
+    new Notice(`Audio tags: ${done} sidecar(s) ready${failed ? `, ${failed} not created` : ""}.`);
   }
 
   async clearSidecars(): Promise<void> {
@@ -311,10 +316,10 @@ export default class AudioTagsPlugin extends Plugin {
         if (!target) continue;
 
         const file = this.app.metadataCache.getFirstLinkpathDest(target, sourcePath);
-        if (!(file instanceof TFile) || !isAudioFile(file.path)) continue;
+        if (!(file instanceof TFile) || !this.isSupported(file)) continue;
 
         const parsed = await parseAudio(this.app, file);
-        if (!parsed) continue;
+        if (!parsed || !hasMetadata(parsed)) continue;
 
         const poster =
           this.settings.saveArt && parsed.picture

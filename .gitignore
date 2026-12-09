@@ -1,5 +1,6 @@
 node_modules/
 .cache/
+builds/
 main.js
 main.js.map
 *.map

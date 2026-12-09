@@ -1,21 +1,10 @@
 import { App, TFile } from "obsidian";
 import { parseBuffer, selectCover, type IPicture } from "music-metadata";
-import { AudioTags, extForMime, pathIn, uniqueName } from "./format";
+import { AudioTags, extForMime, hasTagData, pathIn, uniqueName } from "./format";
 
-/** Audio extensions supported by music-metadata's browser parsers. */
-export const AUDIO_EXTENSIONS = new Set([
-  "mp1", "mp2", "mp3", "m2a", "aac", "aacp",
-  "mp4", "m4a", "m4b", "m4pa", "m4v", "m4r", "3gp", "mov", "movie", "qt",
-  "flac", "ogg", "ogv", "oga", "ogm", "ogx", "opus", "spx",
-  "wav", "wave", "bwf", "aif", "aiff", "aifc",
-  "ape", "asf", "wma", "wmv", "caf", "caff", "dff", "dsf",
-  "mka", "mkv", "mk3d", "mks", "webm", "mpc", "wv", "wvp",
-]);
-
-export function isAudioFile(path: string): boolean {
-  const dot = path.lastIndexOf(".");
-  if (dot < 0) return false;
-  return AUDIO_EXTENSIONS.has(path.slice(dot + 1).toLowerCase());
+/** True if the parsed tags or cover art carry something worth rendering. */
+export function hasMetadata(parsed: ParsedAudio): boolean {
+  return !!parsed.picture || hasTagData(parsed.tags);
 }
 
 /** MIME type for a file extension, so parseBuffer can pick the right parser. */

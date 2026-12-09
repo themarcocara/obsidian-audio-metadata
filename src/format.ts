@@ -35,6 +35,27 @@ export interface AudioTags {
   };
 }
 
+/**
+ * Extensions enabled by default. Audio containers only: video containers
+ * (mp4, mkv, webm, mov, ...) are excluded so a video attachment is never
+ * mistaken for a track.
+ */
+export const DEFAULT_FORMATS = [
+  "mp1", "mp2", "mp3", "m2a", "aac", "aacp",
+  "m4a", "m4b", "m4pa", "m4r",
+  "flac", "ogg", "oga", "opus", "spx",
+  "wav", "wave", "bwf", "aif", "aiff", "aifc",
+  "ape", "wma", "caf", "caff", "dff", "dsf",
+  "mka", "mpc", "wv", "wvp",
+];
+
+/** True if a path's extension is one of the configured formats. */
+export function isSupportedFile(path: string, formats: string[]): boolean {
+  const dot = path.lastIndexOf(".");
+  if (dot < 0) return false;
+  return formats.includes(path.slice(dot + 1).toLowerCase());
+}
+
 export interface RenderOptions {
   /** Emit a ```card-music block (true) or plain markdown (false). */
   cardFormat: boolean;
@@ -53,6 +74,34 @@ function trackNo(t?: { no: number | null; of: number | null }): string | undefin
 function join(arr?: string[] | null): string | undefined {
   const v = arr?.filter((x) => x && x.length).join(", ");
   return v && v.length ? v : undefined;
+}
+
+/**
+ * True if the tags hold any user-visible field. Technical format fields
+ * (duration, bitrate, ...) are present on every file and do not count.
+ */
+export function hasTagData(tags: AudioTags): boolean {
+  const c = tags.common;
+  return Boolean(
+    c.title?.trim() ||
+      c.artist ||
+      c.album ||
+      c.date ||
+      c.releasedate ||
+      c.genre?.length ||
+      c.composer?.length ||
+      c.track?.no != null ||
+      c.disk?.no != null ||
+      c.year != null ||
+      c.bpm != null ||
+      c.isrc?.length ||
+      c.label?.length ||
+      c.comment?.some((x) => x.text?.trim()) ||
+      c.copyright ||
+      c.encodedby ||
+      c.website ||
+      c.musicbrainz_trackid,
+  );
 }
 
 /**

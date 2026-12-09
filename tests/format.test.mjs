@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildInsert, buildMarkdown, extForMime } from "../src/format.ts";
+import { buildInsert, buildMarkdown, extForMime, hasTagData, isSupportedFile, DEFAULT_FORMATS } from "../src/format.ts";
 
 const tags = {
   common: { title: "Song", artist: "Artist", album: "Album", date: "2020-01-02", genre: ["Rock", "Pop"] },
@@ -64,6 +64,30 @@ test("newlines are flattened out of field values", () => {
     poster: null,
   });
   assert.ok(out.includes("title: a b"));
+});
+
+test("hasTagData ignores technical format fields", () => {
+  const noTags = { common: {}, format: { duration: 65.4, bitrate: 320000, codec: "MPEG 1 Layer 3" } };
+  assert.equal(hasTagData(noTags), false);
+  assert.equal(hasTagData({ common: { title: "Song" }, format: {} }), true);
+  assert.equal(hasTagData({ common: { artist: "Artist" }, format: {} }), true);
+  assert.equal(hasTagData({ common: { comment: [{ text: "hi" }] }, format: {} }), true);
+  assert.equal(hasTagData({ common: { comment: [{ text: "  " }] }, format: {} }), false);
+});
+
+test("default formats include audio but no video containers", () => {
+  assert.ok(isSupportedFile("a/song.mp3", DEFAULT_FORMATS));
+  assert.ok(isSupportedFile("a/song.flac", DEFAULT_FORMATS));
+  assert.ok(isSupportedFile("a/SONG.MP3", DEFAULT_FORMATS));
+  assert.ok(!isSupportedFile("a/clip.mp4", DEFAULT_FORMATS));
+  assert.ok(!isSupportedFile("a/clip.mkv", DEFAULT_FORMATS));
+  assert.ok(!isSupportedFile("a/clip.webm", DEFAULT_FORMATS));
+  assert.ok(!isSupportedFile("noext", DEFAULT_FORMATS));
+});
+
+test("custom formats replace the default set", () => {
+  assert.ok(isSupportedFile("a/clip.mp4", ["mp4"]));
+  assert.ok(!isSupportedFile("a/song.mp3", ["mp4"]));
 });
 
 test("extForMime", () => {

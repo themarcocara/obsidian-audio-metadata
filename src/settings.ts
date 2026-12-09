@@ -1,5 +1,6 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type AudioTagsPlugin from "./main";
+import { DEFAULT_FORMATS } from "./format";
 
 export interface AudioTagsSettings {
   /** Emit a ```card-music block (true) or plain markdown (false). */
@@ -14,6 +15,8 @@ export interface AudioTagsSettings {
   customView: boolean;
   /** Write a searchable sidecar .md next to each audio file. */
   sidecar: boolean;
+  /** Extensions (without dot, lowercase) that get detection, sidecars and cards. */
+  formats: string[];
 }
 
 export const DEFAULT_SETTINGS: AudioTagsSettings = {
@@ -23,7 +26,16 @@ export const DEFAULT_SETTINGS: AudioTagsSettings = {
   insertIntoNotes: true,
   customView: true,
   sidecar: true,
+  formats: DEFAULT_FORMATS,
 };
+
+/** Parse a comma/space-separated extension list from the settings field. */
+function parseFormats(value: string): string[] {
+  return value
+    .split(/[\s,;]+/)
+    .map((x) => x.trim().replace(/^\./, "").toLowerCase())
+    .filter(Boolean);
+}
 
 export class AudioTagsSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: AudioTagsPlugin) {
@@ -46,6 +58,19 @@ export class AudioTagsSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     const s = this.plugin.settings;
+
+    new Setting(containerEl).setName("File formats").setHeading();
+    new Setting(containerEl)
+      .setName("Formats")
+      .setDesc(
+        "Comma-separated extensions that get metadata, sidecars and note cards. Default: audio only (no video).",
+      )
+      .addTextArea((t) =>
+        t.setValue(s.formats.join(", ")).onChange(async (v) => {
+          s.formats = parseFormats(v);
+          await this.plugin.saveSettings();
+        }),
+      );
 
     new Setting(containerEl).setName("Note insertion").setHeading();
     this.toggle(

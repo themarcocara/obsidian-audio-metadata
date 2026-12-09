@@ -50,10 +50,14 @@ Artist — Song
 *Album*
 ```
 
-If the audio has no title tag, the filename is used.
+If the audio has no title tag, the filename is used. If the file has no
+metadata at all (no tags and no cover art), nothing is inserted.
 
 ## Settings
 
+- **Formats** — comma-separated extensions that get detection, sidecars and
+  note cards. Default: audio containers only (`mp3`, `flac`, `m4a`, ...), with
+  video containers such as `mp4`, `mkv` and `webm` excluded.
 - **Insert metadata into notes** (on) — master switch. Off = use the plugin only
   for the custom audio view / sidecar.
 - **Card Viewer format** (on) — card block vs plain markdown.
@@ -85,7 +89,8 @@ Notes:
 
 A companion `.md` is created **next to** the audio file (in the audio file's own
 folder), with the metadata as **YAML frontmatter** (so Obsidian search and
-Properties index it) plus readable body text. The body starts with a player
+Properties index it) plus readable body text. Files with no metadata get no
+sidecar. The body starts with a player
 embed `![[file.mp3]]` so the sidecar plays the audio itself. An existing sidecar
 is never overwritten.
 

@@ -1,6 +1,6 @@
 import { App, TFile, TAbstractFile } from "obsidian";
-import { buildMarkdown } from "./format";
-import { freePath, isAudioFile, parseAudio, saveArt } from "./metadata";
+import { buildMarkdown, isSupportedFile } from "./format";
+import { freePath, hasMetadata, parseAudio, saveArt } from "./metadata";
 
 /**
  * Frontmatter marker that positively identifies a file as one of our sidecars.
@@ -19,9 +19,9 @@ export function allSidecars(app: App): TFile[] {
   return app.vault.getMarkdownFiles().filter((f) => isSidecar(app, f));
 }
 
-/** Every audio file in the vault that this plugin can parse. */
-export function allAudioFiles(app: App): TFile[] {
-  return app.vault.getFiles().filter((f) => isAudioFile(f.path));
+/** Every file in the vault whose extension is in the configured formats. */
+export function allAudioFiles(app: App, formats: string[]): TFile[] {
+  return app.vault.getFiles().filter((f) => isSupportedFile(f.path, formats));
 }
 
 /** The sidecar for an audio file, if one exists (matched by frontmatter link). */
@@ -46,7 +46,7 @@ export async function ensureSidecar(app: App, audio: TFile): Promise<string | nu
     if (existing) return existing.path;
 
     const parsed = await parseAudio(app, audio);
-    if (!parsed) return null;
+    if (!parsed || !hasMetadata(parsed)) return null;
 
     const poster = parsed.picture ? await saveArt(app, audio, parsed.picture) : null;
 
@@ -68,12 +68,13 @@ export interface BatchResult {
   failed: number;
 }
 
-/** Generate missing sidecars for every audio file in the vault. */
+/** Generate missing sidecars for every configured-format file in the vault. */
 export async function generateAllSidecars(
   app: App,
+  formats: string[],
   onProgress?: (done: number, total: number) => void,
 ): Promise<BatchResult> {
-  const audios = allAudioFiles(app);
+  const audios = allAudioFiles(app, formats);
   let done = 0;
   let failed = 0;
   for (const audio of audios) {
